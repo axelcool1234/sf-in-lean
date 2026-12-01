@@ -333,7 +333,10 @@ instance (priority := low) instNatbeq : BEq Nat where
 --  to natural numbers.
 
 theorem List.elemPoly_eq_elemNat (ms : List Nat) (n : Nat) : ms.elemPoly n = ms.elemNat n := by
-  sorry
+  induction ms with
+  | nil => rfl
+  | cons head tail ih =>
+    rw [elemPoly, elemNat, ih]
 
 --  ## Proof-Carrying Typeclasses
 
@@ -382,14 +385,16 @@ class HasThree (α : Type) where
   two : α
   three : α
   one_neq_two : one ≠ two
-  --  FILL IN HERE
+  one_neq_three : one ≠ three
+  two_neq_three : two ≠ three
 
 instance : HasThree Nat where
   one := 1
   two := 2
   three := 3
-  one_neq_two := sorry
-  --  FILL IN HERE
+  one_neq_two := by trivial
+  one_neq_three := by trivial
+  two_neq_three := by trivial
 
 --  (End of exercise)
 
@@ -448,10 +453,10 @@ instance : Monoid Nat where
 
 instance : Monoid Nat where
   op := Nat.mul
-  id := sorry
-  left_id := sorry
-  right_id := sorry
-  assoc := sorry
+  id := 1
+  left_id := by lia
+  right_id := by lia
+  assoc := by lia
 
 --  ### Exercise (1 star): ListMonoidAppend (Manually graded) ⭐
 
@@ -461,10 +466,10 @@ instance : Monoid Nat where
 
 instance {α : Type} : Monoid (List α) where
   op := List.append
-  id := sorry
-  left_id := sorry
-  right_id := sorry
-  assoc := sorry
+  id := []
+  left_id := by simp
+  right_id := by simp
+  assoc := by simp
 
 --  (End of exercise)
 
@@ -520,13 +525,13 @@ class Group (α : Type) extends (Monoid α) where
 
 instance : Group Int where
   op := Int.add
-  id := sorry
-  inv := sorry
-  left_id := sorry
-  right_id := sorry
-  assoc := sorry
-  left_inv := sorry
-  right_inv := sorry
+  id := 0
+  inv := fun n => -n
+  left_id := by simp
+  right_id := by simp
+  assoc := by lia
+  left_inv := by lia
+  right_inv := by lia
 
 --  (End of exercise)
 
@@ -538,9 +543,13 @@ instance : Group Int where
 --  Two groups defined with the same operation over the same set must have
 --  the same inverse as well.
 
+/- set_option pp.explicit true -/
 theorem inv_unique {α : Type} {g₁ g₂ : Group α} (h : g₁.op = g₂.op) :
   g₁.inv = g₂.inv := by
-    sorry
+    obtain @⟨monoid₁, inv₁, left_inv₁, right_inv₁⟩ := g₁
+    obtain @⟨monoid₂, inv₂, left_inv₂, right_inv₂⟩ := g₂
+    have h : inv₁ = inv₂ := by
+      sorry
 
 --  ### Exercise (1 star): IdentityUnique ⭐
 
