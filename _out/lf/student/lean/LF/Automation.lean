@@ -720,7 +720,12 @@ example : [1, 2, 3] =~ reg_exp_of_list [1, 2, 3] := by
 --  itself:
 
 theorem regexp_match_of_list α (l : List α) : l =~ reg_exp_of_list l := by
-  sorry
+  induction l with
+  | nil => constructor
+  | cons head tail ih =>
+    apply mApp [head]
+    constructor
+    exact ih
 
 --  (End of exercise)
 
@@ -744,14 +749,20 @@ theorem MStar1 α s (re : RegExp α) (h : s =~ re) : s =~ Star re := by
 --  ### Exercise (1 star): EmptySet_is_empty ⭐
 
 theorem EmptySet_is_empty α (s : List α) : ¬(s =~ EmptySet) := by
-  sorry
+  intro h
+  cases h
 
 --  ### Exercise (1 star): MUnion' ⭐
 
 theorem MUnion' α (s : List α) (re₁ re₂ : RegExp α) :
     s =~ re₁ ∨ s =~ re₂ →
     s =~ Union re₁ re₂ := by
-  sorry
+  intro h
+  obtain _ | _ := h
+  · apply mUnionL
+    assumption
+  · apply mUnionR
+    assumption
 
 --  (End of exercise)
 
@@ -765,8 +776,23 @@ theorem MUnion' α (s : List α) (re₁ re₂ : RegExp α) :
 theorem MStar' α (ss : List (List α)) (re : RegExp α)
     (h : ∀ s, s ∈ ss → s =~ re) :
     ss.foldr (· ++ ·) [] =~ Star re := by
-  sorry
-
+  induction ss with
+  | nil => constructor
+  | cons head tail ih =>
+    rw [List.foldr_cons]
+    constructor
+    · apply h
+      rw [List.mem_cons]
+      left
+      rfl
+    · apply ih
+      intro s
+      intro hInTail
+      apply h
+      rw [List.mem_cons]
+      right
+      exact hInTail
+      
 --  ### Exercise (1 star): EmptyStr_not_needed (Optional, Manually graded) ⭐
 
 --  It turns out that the `EmptyStr` constructor is actually not needed,
@@ -777,6 +803,17 @@ def EmptyStr' {α : Type} := @Star α (EmptySet)
 
 --  State and prove that this `EmptyStr'` definition matches exactly the
 --  same strings as the `EmptyStr` constructor.
+
+theorem empty_equiv {α : Type} (s : List α) :
+    s =~ EmptyStr ↔ s =~ EmptyStr' := by
+  constructor
+  · intro h
+    cases h
+    constructor
+  · intro h
+    cases h
+    · constructor
+    · contradiction
 
 --  (End of exercise)
 
@@ -939,7 +976,23 @@ theorem MStar'' α (s : List α) (re : RegExp α) (h : s =~ Star re) :
     exists ss : List (List α),
       s = List.foldr (· ++ ·) [] ss
       ∧ ∀ s', s' ∈ ss → s' =~ re := by
-  sorry
+  generalize heq : Star re = re' at h
+  induction h <;> try contradiction
+  case mStar0 => 
+    injections heq; subst heq;
+    exists []
+    simp
+    /- constructor -/
+    /- · trivial -/
+    /- · intros -/
+      /- contradiction -/
+  case mStarApp s₁ s₂ re h₁ h₂ ih₁ ih₂ =>
+    injections heq; subst heq;
+    simp only [forall_const] at ih₂
+    obtain ⟨ss, hfold, hall⟩ := ih₂
+    exists (s₁ :: ss)
+    simp only [List.foldr_cons, List.append_cancel_left_eq, List.mem_cons, forall_eq_or_imp]
+    constructor <;> trivial
 
 --  ### The "Weak" Pumping Lemma
 
